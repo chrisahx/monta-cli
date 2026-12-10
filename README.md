@@ -1,17 +1,44 @@
 # Monta for .NET
 
-**Monta.Core** is a .NET 10 client for the [Monta Public API](https://docs.public-api.monta.com/reference/home). **Monta.Cli** is the `monta` .NET tool. It reads charge points, sessions, energy intervals and wallet transactions, and can explicitly request a charging start or stop.
+**Monta.Core** is a .NET 10 client for the [Monta Public API](https://docs.public-api.monta.com/reference/home). **monta** is a standalone CLI: no .NET installation is needed to run it. It reads charge points, sessions, energy intervals and wallet transactions, and can explicitly request a charging start or stop.
 
-## Install from a local build
+## Install or update (Linux and macOS)
+
+Copy and paste:
 
 ```sh
-dotnet pack src/Monta.Core -c Release -o artifacts
-dotnet pack src/Monta.Cli -c Release -o artifacts
-dotnet tool install Monta.Cli --tool-path ./tools --source ./artifacts --version 0.1.0
-./tools/monta --help
+curl -fsSL https://raw.githubusercontent.com/chrisahx/monta-cli/main/install.sh -o install-monta.sh && bash install-monta.sh
 ```
 
-The packages can be used independently; the tool bundles Core. The repository has no declared license yet. Confirm license metadata and authorize publication before pushing either package.
+Or download and inspect the script before running it:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/chrisahx/monta-cli/main/install.sh -o install-monta.sh
+less install-monta.sh
+bash install-monta.sh
+```
+
+This installs the latest **stable CLI** release at `~/.local/bin/monta`. Add `~/.local/bin` to your PATH if needed. No sudo or .NET SDK/runtime is required. Rerun to update, or pin a release and choose another directory:
+
+```sh
+bash install-monta.sh --version v0.1.0
+bash install-monta.sh --install-dir "$HOME/bin"
+monta --version
+monta auth login
+monta charge-points list
+```
+
+Linux (glibc) and macOS on x64 and ARM64 are supported; Alpine/musl is not included. The installer requires Bash, curl, tar and `sha256sum` or `shasum`. It verifies `SHA256SUMS`, validates the archive, checks the executable, then atomically switches the command to a private versioned bundle under `~/.local/bin/.monta-bundles/`. Failed updates preserve your existing command and never modify saved authentication. Older bundles are retained for running processes; remove unused ones manually, never the active symlink target.
+
+A published stable CLI release must exist before the default installer can succeed; prereleases require `--version`. Checksums detect corruption, not a compromised release server. Releases are initially unsigned/not notarized, so OS trust policies may require review or block execution. Do not disable system security globally.
+
+### Windows
+
+Download the `monta-v<VERSION>-win-x64.zip` or `win-arm64.zip` from [GitHub Releases](https://github.com/chrisahx/monta-cli/releases), verify it against the release's `SHA256SUMS` (PowerShell: `Get-FileHash <archive> -Algorithm SHA256`), and extract it to a user-writable directory. Run `monta.exe --help` and add that directory to PATH if desired. No .NET installation is required; the Bash installer is for Linux/macOS only.
+
+The CLI bundles its .NET runtime and SQLite. It still needs normal OS libraries; persistent login on Linux also needs libsecret and a working Secret Service session, or the external-key authentication option below. Single-file native components are extracted by .NET to its per-user extraction cache; `DOTNET_BUNDLE_EXTRACT_BASE_DIR` can select a secure, writable location if your environment restricts that cache.
+
+The repository does not yet declare a license. Public release workflows are gated on adding `LICENSE` and confirming distribution obligations; the commands above become usable once the first release is published. See [release procedures](docs/releases.md). The CLI is no longer distributed as a NuGet tool; Core remains a separate SDK package. If migrating an old global .NET tool installation, remove it with `dotnet tool uninstall --global Monta.Cli` and ensure your PATH resolves the new `monta` command.
 
 ## Authentication
 
@@ -22,7 +49,7 @@ Create an application in [Monta Hub](https://hub.monta.app/profile/applications)
 - **Stateless:** Inject `MONTA_ACCESS_TOKEN` to use an existing token. Read/control commands do not persist or refresh it and skip the local recovery pointer. Supply a new token when it expires. `auth logout` still clears local state, not the environment variable.
 - **Headless persistent login:** If no native store is available, inject `MONTA_ENCRYPTION_KEY`, a base64-encoded random 32-byte key, from an external secret store. Keep the same key available for subsequent commands. Do not store it next to the database. Log out before switching key providers. The CLI cannot delete your externally managed key.
 
-The per-user `monta-cli` application data directory contains a SQLite database with user-restricted permissions. SQLite itself is **not** encrypted. The token set and its expiry timestamps are encrypted with AES-GCM. By default Latchkey stores the key in Windows Credential Manager, macOS Keychain, or Linux Secret Service (requires libsecret and a working user session/keyring). There is no plaintext fallback. Unlock the native store ahead of unattended runs: the CLI does not prompt in JSON mode, but the OS may present its own keyring-unlock dialog. Same-user compromise can still expose credentials; consider full-disk encryption as well.
+The per-user `monta-cli` application data directory (or an explicit `MONTA_DATA_DIR` directory) contains a SQLite database with user-restricted permissions. SQLite itself is **not** encrypted. The token set and its expiry timestamps are encrypted with AES-GCM. By default Latchkey stores the key in Windows Credential Manager, macOS Keychain, or Linux Secret Service (requires libsecret and a working user session/keyring). There is no plaintext fallback. Unlock the native store ahead of unattended runs: the CLI does not prompt in JSON mode, but the OS may present its own keyring-unlock dialog. Same-user compromise can still expose credentials; consider full-disk encryption as well.
 
 `auth status` reports local expiry/state and the latest saved start ID, without calling Monta. Use `auth me` to check the current application and scopes. Local tokens refresh within one minute of access expiry. If a refresh was interrupted or rejected, log in again; a potentially consumed refresh token is not replayed. `auth logout` does not revoke tokens remotely.
 
@@ -74,7 +101,7 @@ A failure has `{"error":{"code":"invalid_arguments","message":"..."}}`. Dependin
 
 ## Use Core in your app
 
-Reference `Monta.Core` from your .NET 10 app. The host owns the HTTP client, access-token lifetime and persistence. As a minimal server/console example, use a caller-managed token:
+Download the `.nupkg` from a `core-v<VERSION>` [GitHub Release](https://github.com/chrisahx/monta-cli/releases), then reference `Monta.Core` from your .NET 10 app. For example, put the package in `./packages` and run `dotnet add package Monta.Core --version <VERSION> --source ./packages`. Core releases do not change the CLI installer's latest version; packages are not automatically pushed to NuGet.org. The host owns the HTTP client, access-token lifetime and persistence. As a minimal server/console example, use a caller-managed token:
 
 ```csharp
 using Monta.Core;
@@ -109,9 +136,17 @@ For a long-running backend, implement a provider that renews and atomically stor
 ```sh
 dotnet tool restore
 dotnet test
+python3 -B -m unittest discover -s tests -p 'test_*.py' -v
 bash scripts/smoke-pack.sh
 ```
 
-Unit/integration tests use fake HTTP and temporary migrated SQLite databases. To opt in to a **read-only** live check, inject `MONTA_SMOKE_ACCESS_TOKEN` and run `dotnet test --filter Category=Live`. Real start/stop verification is manual and requires explicit authorization.
+Development/building requires the .NET SDK pinned in `global.json`, Python 3.11+ for release tooling, and Bash for the Unix installer tests. `smoke-pack.sh` builds and tests a native standalone CLI archive plus independent Core package consumption. To build just the executable locally:
+
+```sh
+dotnet publish src/Monta.Cli -c Release -r linux-x64 -p:PublishProfile=Standalone -o artifacts/standalone
+./artifacts/standalone/monta --help
+```
+
+Use the matching RID for your OS/architecture. Unit/integration tests use fake HTTP and temporary migrated SQLite databases. To opt in to a **read-only** live check, inject `MONTA_SMOKE_ACCESS_TOKEN` and run `dotnet test --filter Category=Live`. Real start/stop verification is manual and requires explicit authorization.
 
 See [the API inventory](monta-api-endpoints.md) and [contract notes](docs/api-contract.md).

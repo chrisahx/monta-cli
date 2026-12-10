@@ -7,6 +7,28 @@ namespace Monta.Tests.Cli;
 public class CommandTests
 {
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task VersionIsAvailableWithoutAuthenticationOrStorage(bool json)
+    {
+        using var harness = new CliHarness();
+        var handler = new FakeHttp(_ => throw new InvalidOperationException());
+        using var http = new HttpClient(handler);
+        var args = json ? new[] { "--version", "--json" } : new[] { "--version" };
+
+        var result = await harness.RunAsync(http, args);
+        Assert.Equal(0, result.Code);
+        // CLI releases may have a prerelease suffix independent of the Core version.
+        var text = json
+            ? result.Json().GetProperty("data").GetProperty("text").GetString()!
+            : result.Stdout;
+        Assert.Matches(@"^\d+\.\d+\.\d+", text.Trim());
+        Assert.Empty(result.Stderr);
+        Assert.Equal(0, handler.Attempts);
+        Assert.False(Directory.Exists(harness.DirectoryPath));
+    }
+
+    [Theory]
     [InlineData("charges start --charge-point-id 1")]
     [InlineData("charges stop --charge-id 1")]
     [InlineData("charges start --yes")]

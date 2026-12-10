@@ -30,7 +30,9 @@ try
     return await CliApplication.RunAsync(
         args,
         http,
-        Path.Combine(userData, "monta-cli"),
+        Environment.GetEnvironmentVariable("MONTA_DATA_DIR") is { Length: > 0 } directory
+            ? directory
+            : Path.Combine(userData, "monta-cli"),
         Environment.GetEnvironmentVariable,
         Console.Out,
         Console.Error,

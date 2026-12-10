@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Monta.Cli.Auth;
 using Monta.Cli.Commands;
@@ -92,6 +93,11 @@ internal static class CliApplication
         app.Configure(config =>
         {
             config.SetApplicationName("monta");
+            config.SetApplicationVersion(
+                typeof(CliApplication)
+                    .Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
+                    .InformationalVersion.Split('+')[0]
+            );
             config.ConfigureConsole(console);
             config.PropagateExceptions();
             config.AddBranch("auth", auth =>

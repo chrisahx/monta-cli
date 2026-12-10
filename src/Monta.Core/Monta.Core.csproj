@@ -9,10 +9,12 @@
     <Description>Typed .NET client for the Monta Public API.</Description>
     <RepositoryUrl>https://github.com/chrisahx/monta-cli</RepositoryUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseFile Condition="Exists('../../LICENSE')">LICENSE</PackageLicenseFile>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="/" Condition="Exists('../../LICENSE')" />
   </ItemGroup>
 
 </Project>

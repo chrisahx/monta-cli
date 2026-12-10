@@ -9,13 +9,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <PackAsTool>true</PackAsTool>
-    <ToolCommandName>monta</ToolCommandName>
-    <PackageId>Monta.Cli</PackageId>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>monta</AssemblyName>
     <Version>0.1.0</Version>
-    <Description>Command-line tool for the Monta Public API.</Description>
-    <RepositoryUrl>https://github.com/chrisahx/monta-cli</RepositoryUrl>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Description>Standalone command-line client for the Monta Public API.</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,9 +24,4 @@
     <PackageReference Include="Spectre.Console.Cli" Version="0.57.2" />
     <InternalsVisibleTo Include="Monta.Tests" />
   </ItemGroup>
-
-  <ItemGroup>
-    <None Include="../../README.md" Pack="true" PackagePath="/" />
-  </ItemGroup>
-
 </Project>
