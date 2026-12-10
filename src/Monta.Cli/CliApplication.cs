@@ -21,7 +21,8 @@ internal static class CliApplication
         TextWriter stderr,
         bool interactive,
         TimeProvider clock,
-        CancellationToken ct
+        CancellationToken ct,
+        INativeTokenStore? nativeStore = null
     )
     {
         var (json, commandArgs) = ParseOutputOption(args);
@@ -48,6 +49,8 @@ internal static class CliApplication
             .AddSingleton<IMontaTokenProvider>(sp => sp.GetRequiredService<LocalAuth>())
             .AddSingleton<MontaClient>()
             .AddSingleton<ControlAction>();
+        if (nativeStore is not null)
+            services.AddSingleton(nativeStore);
         var app = new CommandApp(new Registrar(services));
         Configure(app, console);
         return await ExecuteAsync(app, commandArgs, output, json ? buffer : null, ct);

@@ -15,17 +15,22 @@ internal sealed record AuthStatus(
     DateTimeOffset? AccessExpiresAt = null,
     DateTimeOffset? RefreshExpiresAt = null,
     long? LatestChargeId = null,
-    long? LatestChargePointId = null
+    long? LatestChargePointId = null,
+    string? KeyProvider = null,
+    AuthWarning[]? Warnings = null
 );
+
+internal sealed record AuthWarning(string Code, string Message);
 
 internal sealed class LocalAuth(
     MontaAuthClient auth,
     LocalStore store,
     TimeProvider clock,
-    Func<string, string?> environment
+    Func<string, string?> environment,
+    INativeTokenStore? nativeStore = null
 ) : IMontaTokenProvider
 {
-    private readonly TokenKeys _keys = new(environment);
+    private readonly TokenKeys _keys = new(environment, store.DatabasePath, nativeStore);
     private string? EnvironmentToken =>
         environment("MONTA_ACCESS_TOKEN") is { } value && !string.IsNullOrWhiteSpace(value)
             ? value.Trim()
@@ -46,22 +51,21 @@ internal sealed class LocalAuth(
         await using var stateLock = await store.LockAsync(ct);
         await using var db = await store.OpenAsync(ct);
         var entry = await db.Credentials.SingleOrDefaultAsync(ct);
-        var external = _keys.UsesExternalKey;
-        if (entry is not null && entry.ExternalKey != external)
+        if (await db.KeyCleanups.AnyAsync(ct))
             throw new LoginRequiredException(
-                "Log out before switching token encryption key providers."
+                "Retry monta auth logout to finish key cleanup before login."
             );
-
-        var tokens = await auth.GetTokenAsync(clientId, clientSecret, ct);
-        RequireUsableTokenSet(tokens);
-        var key = _keys.Load(external, create: true);
+        var (provider, key) = KeyForLogin(entry);
+        MontaTokens tokens;
         try
         {
+            tokens = await auth.GetTokenAsync(clientId, clientSecret, ct);
+            RequireUsableTokenSet(tokens);
             if (entry is null)
                 db.Credentials.Add(
                     new Credential
                     {
-                        ExternalKey = external,
+                        KeyProvider = provider,
                         EncryptedTokens = TokenCipher.Encrypt(tokens, key),
                     }
                 );
@@ -75,7 +79,44 @@ internal sealed class LocalAuth(
         {
             CryptographicOperations.ZeroMemory(key);
         }
-        return Describe(tokens, "local");
+        return DescribeLogin(tokens, provider, entry is null);
+    }
+
+    private static AuthStatus DescribeLogin(
+        MontaTokens tokens,
+        KeyProvider provider,
+        bool firstLogin
+    ) =>
+        Describe(tokens, "local") with
+        {
+            KeyProvider = provider.ToString().ToLowerInvariant(),
+            Warnings =
+                firstLogin && provider == KeyProvider.File
+                    ?
+                    [
+                        new(
+                            "file_key_storage",
+                            "The token key is protected by user permissions, not an OS vault. Anyone obtaining both the key and database can decrypt saved tokens."
+                        ),
+                    ]
+                    : null,
+        };
+
+    private (KeyProvider Provider, byte[] Key) KeyForLogin(Credential? entry)
+    {
+        if (entry is null)
+            return _keys.Select();
+        var key = _keys.Load(entry.KeyProvider);
+        try
+        {
+            _ = Decrypt(entry, key);
+            return (entry.KeyProvider, key);
+        }
+        catch
+        {
+            CryptographicOperations.ZeroMemory(key);
+            throw;
+        }
     }
 
     internal async Task<AuthStatus> StatusAsync(CancellationToken ct)
@@ -90,12 +131,13 @@ internal sealed class LocalAuth(
             return new("signed_out");
 
         var latest = await db.LatestCharges.SingleOrDefaultAsync(ct);
-        var key = _keys.Load(entry.ExternalKey);
+        var key = _keys.Load(entry.KeyProvider);
         try
         {
             var tokens = Decrypt(entry, key);
             return Describe(tokens, State(tokens, entry.RefreshPending)) with
             {
+                KeyProvider = entry.KeyProvider.ToString().ToLowerInvariant(),
                 LatestChargeId = latest?.ChargeId,
                 LatestChargePointId = latest?.ChargePointId,
             };
@@ -111,15 +153,35 @@ internal sealed class LocalAuth(
         await using var stateLock = await store.LockAsync(ct);
         await using var db = await store.OpenAsync(ct);
         var entry = await db.Credentials.SingleOrDefaultAsync(ct);
-        if (entry is not null)
-        {
-            if (!entry.ExternalKey)
-                TokenKeys.DeleteNative();
-            db.Credentials.Remove(entry);
-        }
+        var cleanup = await db.KeyCleanups.SingleOrDefaultAsync(ct);
+        cleanup = RemoveCredential(db, entry, cleanup);
         db.LatestCharges.RemoveRange(await db.LatestCharges.ToListAsync(ct));
+        // Persist cleanup intent together with removal, so a failed deletion can be retried.
         await db.SaveChangesAsync(ct);
+        if (cleanup is not null)
+        {
+            _keys.Delete(cleanup.KeyProvider);
+            db.KeyCleanups.Remove(cleanup);
+            await db.SaveChangesAsync(ct);
+        }
         return new(IsStateless ? "environment" : "signed_out");
+    }
+
+    private static KeyCleanup? RemoveCredential(
+        LocalDatabase db,
+        Credential? entry,
+        KeyCleanup? cleanup
+    )
+    {
+        if (entry is null)
+            return cleanup;
+        if (entry.KeyProvider != KeyProvider.External && cleanup is null)
+        {
+            cleanup = new KeyCleanup { KeyProvider = entry.KeyProvider };
+            db.KeyCleanups.Add(cleanup);
+        }
+        db.Credentials.Remove(entry);
+        return cleanup;
     }
 
     public async ValueTask<string> GetAccessTokenAsync(
@@ -136,7 +198,7 @@ internal sealed class LocalAuth(
             ?? throw new LoginRequiredException(
                 "Run monta auth login or supply MONTA_ACCESS_TOKEN."
             );
-        var key = _keys.Load(entry.ExternalKey);
+        var key = _keys.Load(entry.KeyProvider);
         try
         {
             var tokens = Decrypt(entry, key);

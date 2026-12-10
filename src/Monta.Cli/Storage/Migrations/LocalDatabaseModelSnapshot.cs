@@ -25,7 +25,7 @@ namespace Monta.Cli.Storage.Migrations
                         .IsRequired()
                         .HasColumnType("BLOB");
 
-                    b.Property<bool>("ExternalKey")
+                    b.Property<int>("KeyProvider")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("RefreshPending")
@@ -34,6 +34,19 @@ namespace Monta.Cli.Storage.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Credentials");
+                });
+
+            modelBuilder.Entity("Monta.Cli.Storage.KeyCleanup", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("KeyProvider")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("KeyCleanups");
                 });
 
             modelBuilder.Entity("Monta.Cli.Storage.LatestCharge", b =>

@@ -50,13 +50,17 @@ internal static class PrivateFiles
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static FileStream OpenWindowsFile(string path, FileShare share)
+    internal static FileStream OpenWindowsFile(
+        string path,
+        FileShare share,
+        FileMode mode = FileMode.OpenOrCreate
+    )
     {
         var security = new FileSecurity();
         RestrictWindows(security, InheritanceFlags.None);
         var file = new FileInfo(path);
         var stream = file.Create(
-            FileMode.OpenOrCreate,
+            mode,
             FileSystemRights.FullControl,
             share,
             4096,
@@ -107,7 +111,7 @@ internal static class PrivateFiles
         );
     }
 
-    private static void RejectLink(string path)
+    internal static void RejectLink(string path)
     {
         if (
             new FileInfo(path).LinkTarget is not null

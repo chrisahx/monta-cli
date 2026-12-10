@@ -7,7 +7,7 @@ namespace Monta.Cli.Storage;
 internal sealed class LocalStore(string directory)
 {
     private readonly string _directory = Path.GetFullPath(directory);
-    private string DatabasePath => Path.Combine(_directory, "monta.db");
+    internal string DatabasePath => Path.Combine(_directory, "monta.db");
 
     internal async Task<FileStream> LockAsync(CancellationToken ct)
     {

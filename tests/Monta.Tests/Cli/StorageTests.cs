@@ -75,7 +75,7 @@ public class StorageTests
 
         await using var stateLock = await store.LockAsync(default);
         await using var db = await store.OpenAsync(default);
-        Assert.Single(await db.Database.GetAppliedMigrationsAsync());
+        Assert.Equal(2, (await db.Database.GetAppliedMigrationsAsync()).Count());
         var row = await db.Credentials.SingleAsync();
         Assert.False(row.RefreshPending);
         var stored = TokenCipher.Decrypt(
@@ -224,7 +224,13 @@ public class StorageTests
         );
 
     private static LocalAuth Auth(CliHarness harness, HttpClient http, LocalStore store) =>
-        new(new MontaAuthClient(http), store, harness.Clock, harness.GetEnvironment);
+        new(
+            new MontaAuthClient(http),
+            store,
+            harness.Clock,
+            harness.GetEnvironment,
+            harness.NativeStore
+        );
 
     private static HttpResponseMessage RotatedTokens() =>
         Json(

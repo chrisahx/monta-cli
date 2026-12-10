@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Monta.Cli;
+using Monta.Cli.Auth;
 
 namespace Monta.Tests.Cli;
 
@@ -9,8 +10,12 @@ internal sealed class CliHarness : IDisposable
         Path.Combine(Path.GetTempPath(), "monta-tests", Guid.NewGuid().ToString("N"));
     internal Dictionary<string, string> Environment { get; } = new();
     internal TestClock Clock { get; } = new();
+    internal INativeTokenStore NativeStore { get; set; } =
+        new FakeNativeTokenStore { Unavailable = true };
 
-    internal string? GetEnvironment(string name) => Environment.GetValueOrDefault(name);
+    internal string? GetEnvironment(string name) =>
+        Environment.GetValueOrDefault(name)
+        ?? (name == "XDG_CONFIG_HOME" ? Path.Combine(DirectoryPath, "config") : null);
 
     internal async Task<CommandResult> RunAsync(HttpClient client, params string[] args)
     {
@@ -25,7 +30,8 @@ internal sealed class CliHarness : IDisposable
             stderr,
             false,
             Clock,
-            CancellationToken.None
+            CancellationToken.None,
+            NativeStore
         );
         return new(code, stdout.ToString(), stderr.ToString());
     }

@@ -22,7 +22,14 @@ internal sealed class Login(LocalAuth auth, CommandOutput output, Func<string, s
 
         var id = await ReadSecretAsync("MONTA_CLIENT_ID", "Client ID", ct);
         var secret = await ReadSecretAsync("MONTA_CLIENT_SECRET", "Client secret", ct);
-        return output.Data(await auth.LoginAsync(id, secret, ct));
+        var status = await auth.LoginAsync(id, secret, ct);
+        return output.Data(status, () =>
+        {
+            if (status.Warnings is { } warnings)
+                foreach (var warning in warnings)
+                    output.Console.WriteLine($"Warning: {warning.Message}");
+            output.Console.WriteLine($"Logged in locally (key provider: {status.KeyProvider}).");
+        });
     }
 
     private async Task<string> ReadSecretAsync(string variable, string prompt, CancellationToken ct)
