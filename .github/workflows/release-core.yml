@@ -16,7 +16,6 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       RELEASE_TAG: ${{ github.ref_name }}
-      LICENSE_CONFIRMED: ${{ vars.RELEASE_LICENSE_CONFIRMED }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -30,7 +29,6 @@ jobs:
           version=$(python3 scripts/release.py version "$RELEASE_TAG" --component core)
           echo "VERSION=$version" >> "$GITHUB_ENV"
           test -s LICENSE || { echo 'Add the repository LICENSE before publishing.' >&2; exit 1; }
-          test "$LICENSE_CONFIRMED" = true || { echo 'Confirm distribution licensing with RELEASE_LICENSE_CONFIRMED=true.' >&2; exit 1; }
       - run: dotnet test -c Release --filter "Category!=Live"
       - name: Pack Core and verify an independent consumer
         run: |

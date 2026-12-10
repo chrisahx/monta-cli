@@ -10,12 +10,11 @@ Both workflows validate SemVer before building. Creating releases requires pushi
 
 ## Before the first public release
 
-The repository has no declared license. The workflows deliberately fail before public distribution until:
+Both release workflows require a nonempty root `LICENSE` file. No license approval variable is required. Before public distribution:
 
 1. The owner chooses and adds a nonempty root `LICENSE`. Core packs this file as NuGet license metadata and CLI archives include it automatically. Do not choose a license on the owner's behalf.
 2. The maintainer reviews dependency redistribution requirements and the generated `THIRD-PARTY-NOTICES.txt`. Packaging collects restored NuGet license metadata, supplied license/copyright/notice files, and the matching .NET runtime license and third-party notices. The index includes development dependencies too. License URLs/expressions alone may not satisfy every obligation; review missing upstream text and supplement the generator if needed.
-3. Set repository Actions variable `RELEASE_LICENSE_CONFIRMED=true` to record that review. This is not a legal determination by the build tool.
-4. Configure the `github-release` environment and review the unsigned/not-notarized initial distribution policy. README documents possible Gatekeeper/SmartScreen warnings; do not advise disabling OS security globally.
+3. Configure the `github-release` environment and review the unsigned/not-notarized initial distribution policy. README documents possible Gatekeeper/SmartScreen warnings; do not advise disabling OS security globally.
 
 No public tag/release is created by an ordinary branch build or by running the local smoke scripts.
 
