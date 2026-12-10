@@ -23,7 +23,7 @@
 set -euo pipefail
 umask 077
 
-repository_url="${MONTA_REPOSITORY_URL:-https://github.com/chrisahx/monta}"
+repository_url="${MONTA_REPOSITORY_URL:-https://github.com/chrisahx/monta-cli}"
 install_dir="${MONTA_INSTALL_DIR:-${HOME:?HOME must be set}/.local/bin}"
 version=latest
 work_dir=

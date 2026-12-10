@@ -68,6 +68,30 @@ monta wallet transactions --page 0
 
 Pages are zero-based, with 1–100 items per page (10 by default). A single page is not the full history. Use `--all` instead of supplying paging options; it fetches 100 items per request, in API order. Data can change between requests. Charge date bounds are inclusive and filter session creation, not energy delivery. Without a charger filter, history is scoped to the application's user; with one, it may include other users' sessions. Missing cost is not zero, currencies cannot be summed together, and API cost is not necessarily the household's cost. Consumption requires a supported Monta-connected OCPP integration. The CLI does not estimate unavailable interval values.
 
+### Yearly energy totals with jq
+
+Use an explicit `--charge-point-id` to include the charger's sessions across users, and `--all` to fetch every page. The CLI currently requires UTC (`Z`) dates, not offset timestamps. Convert local calendar boundaries to UTC: for Denmark, the start of 2026 is `2025-12-31T23:00:00Z`. Check the timezone offset at each boundary; summer dates may use a different offset.
+
+```sh
+set -o pipefail  # Bash/zsh: preserve CLI failures in pipelines
+monta charges list \
+  --charge-point-id YOUR_CHARGER_ID \
+  --from '2025-12-31T23:00:00Z' \
+  --to '2026-12-31T22:59:59Z' \
+  --all --json |
+jq -e 'if .error then error(.error | tostring) else {
+  count: (.data | length),
+  totalKwh: (([.data[].consumedKwh | numbers] | add // 0) * 100 | round / 100),
+  sessionsMissingEnergy: ([.data[] | select(.consumedKwh == null)] | length)
+} end'
+```
+
+For a count only, use `jq 'if .error then error(.error | tostring) else (.data | length) end'`. Inspect pagination with `jq '{count: (.data | length), pages, error}'`. From source, replace `monta` with `dotnet run --project src/Monta.Cli/ --`.
+
+These totals describe **sessions created in the date range**, not energy delivered strictly within it; sessions spanning year boundaries need consumption-interval analysis. The example's inclusive end is the last whole second of the local year, not an exclusive next-year boundary.
+
+When checked against a Monta Hub export, using local-year UTC boundaries recovered the same **188 sessions**. The CSV totaled **5,236.764 kWh**, while API session values summed to **5,236.85 kWh**: the API output had two-decimal energy values versus three decimals in the CSV. Small differences from per-session rounding are therefore expected; rounding the final jq result only removes floating-point display noise, not that precision difference. Missing energy is excluded from the sum and counted separately, not assumed to be zero.
+
 ### Charging actions
 
 These commands perform real actions:

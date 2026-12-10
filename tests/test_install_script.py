@@ -56,6 +56,11 @@ while (($#)); do
     *) shift ;;
   esac
 done
+expected_repository="${MONTA_REPOSITORY_URL:-https://github.com/chrisahx/monta-cli}"
+[[ "$url" == "${expected_repository%/}/releases/"* ]] || {
+  echo "Unexpected release URL: $url" >&2
+  exit 1
+}
 if [[ "$url" == */releases/latest ]]; then
   printf '%s' "https://github.com/chrisahx/monta-cli/releases/tag/$FIXTURE_TAG"
 else
