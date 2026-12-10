@@ -1,0 +1,8 @@
+{
+  "id": 4000000002,
+  "chargePointId": 4000000001,
+  "humanReadableId": "SAMPLE",
+  "state": "starting",
+  "createdAt": "2026-02-01T10:30:00Z",
+  "updatedAt": "2026-02-01T10:30:00Z"
+}

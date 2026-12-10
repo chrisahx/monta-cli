@@ -1,0 +1,10 @@
+{
+  "id": 10,
+  "userId": 20,
+  "name": "Sample application",
+  "clientId": "fixture-client",
+  "clientSecret": "fixture-secret",
+  "scopes": ["charge-points", "charge-transactions"],
+  "createdAt": "2026-01-01T00:00:00Z",
+  "updatedAt": null
+}

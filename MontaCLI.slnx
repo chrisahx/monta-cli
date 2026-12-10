@@ -3,4 +3,7 @@
     <Project Path="src/Monta.Cli/Monta.Cli.csproj" />
     <Project Path="src/Monta.Core/Monta.Core.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Monta.Tests/Monta.Tests.csproj" />
+  </Folder>
 </Solution>

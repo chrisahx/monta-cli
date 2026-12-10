@@ -1,0 +1,17 @@
+{
+  "data": [
+    {
+      "id": 4000000001,
+      "createdAt": "2026-01-01T10:00:00Z",
+      "updatedAt": "2026-01-01T10:30:00Z",
+      "name": "Sample charger",
+      "state": "available",
+      "visibility": "private",
+      "maxKw": 11.5,
+      "cablePluggedIn": false,
+      "location": { "coordinates": null, "address": null },
+      "connectors": [ { "identifier": "type2", "name": "Type 2" } ]
+    }
+  ],
+  "meta": { "currentPage": 0, "perPage": 100, "itemCount": 1, "totalPageCount": 1, "totalItemCount": 1 }
+}

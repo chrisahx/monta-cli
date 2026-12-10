@@ -1,0 +1,8 @@
+{
+  "chargeId": 4000000002,
+  "consumptionPeriodSizeInSeconds": 900,
+  "kwhConsumption": [
+    { "time": "2026-02-01T10:30:00Z", "value": 1.125 },
+    { "time": "2026-02-01T10:45:00Z", "value": 2 }
+  ]
+}

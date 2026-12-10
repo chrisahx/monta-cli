@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "id": 4000000002,
+      "chargePointId": 4000000001,
+      "humanReadableId": "SAMPLE",
+      "state": "future-state",
+      "createdAt": "2026-02-01T10:30:00.123456Z",
+      "updatedAt": "2026-02-01T11:30:00Z",
+      "consumedKwh": 3.125,
+      "price": null,
+      "currency": { "identifier": "DKK", "name": "Danish Krone", "decimals": 2 }
+    },
+    {
+      "id": 4000000003,
+      "chargePointId": 4000000001,
+      "humanReadableId": "SAMPLE2",
+      "state": "completed",
+      "createdAt": "2026-02-01T12:30:00Z",
+      "updatedAt": "2026-02-01T13:30:00Z",
+      "cost": 0,
+      "consumedKwh": 2.5
+    }
+  ],
+  "meta": { "currentPage": 2, "perPage": 2, "itemCount": 2, "totalPageCount": 3, "totalItemCount": 6 }
+}
