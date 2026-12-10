@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Monta.Cli/Monta.Cli.csproj" />
+    <Project Path="src/Monta.Core/Monta.Core.csproj" />
+  </Folder>
+</Solution>
