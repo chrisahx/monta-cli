@@ -18,10 +18,10 @@ jobs:
       RELEASE_TAG: ${{ github.ref_name }}
       LICENSE_CONFIRMED: ${{ vars.RELEASE_LICENSE_CONFIRMED }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
       - name: Validate version and license
@@ -36,7 +36,7 @@ jobs:
         run: |
           bash scripts/smoke-core.sh "$VERSION" "$PWD/dist/core"
           python3 scripts/release.py checksums dist/core
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: monta-core-release
           path: dist/core/*
@@ -52,7 +52,7 @@ jobs:
       RELEASE_TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: monta-core-release
           path: dist/core

@@ -15,8 +15,8 @@ jobs:
         os: [ubuntu-24.04, windows-2025, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
       - run: dotnet test -c Release --filter "Category!=Live"
@@ -24,15 +24,15 @@ jobs:
   core-and-format:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
       - run: dotnet tool restore
       - run: git ls-files -z '*.cs' | xargs -0 dotnet csharpier check
       - run: python3 -B -m unittest discover -s tests -p 'test_*.py' -v
       - run: bash scripts/smoke-core.sh 0.1.0-ci "${{ runner.temp }}/core-packages"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: monta-core-package
           path: ${{ runner.temp }}/core-packages/*.nupkg

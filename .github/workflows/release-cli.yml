@@ -20,7 +20,7 @@ jobs:
       RELEASE_TAG: ${{ github.ref_name }}
       LICENSE_CONFIRMED: ${{ vars.RELEASE_LICENSE_CONFIRMED }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Validate version
@@ -33,7 +33,7 @@ jobs:
         run: |
           test -s LICENSE || { echo 'Add the repository LICENSE before publishing.' >&2; exit 1; }
           test "$LICENSE_CONFIRMED" = true || { echo 'Review bundled dependency notices, then set RELEASE_LICENSE_CONFIRMED=true.' >&2; exit 1; }
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
       - run: dotnet test -c Release --filter "Category!=Live"
@@ -55,10 +55,10 @@ jobs:
       RELEASE_TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: monta-cli-*
           merge-multiple: true

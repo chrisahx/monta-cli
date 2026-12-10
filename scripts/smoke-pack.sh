@@ -15,7 +15,7 @@ case "$(uname -m)" in
   *) echo 'Unsupported architecture.' >&2; exit 1 ;;
 esac
 rid="$os-$arch"
-dotnet publish "$root/src/Monta.Cli" -c Release -r "$rid" -p:PublishProfile=Standalone -p:Version="$version" -o "$temp/publish"
+dotnet publish "$root/src/Monta.Cli" -c Release -r "$rid" -p:PublishProfile=Standalone -warnaserror:NETSDK1198 -p:Version="$version" -o "$temp/publish"
 python3 "$root/scripts/release.py" package-cli --tag "v$version" --rid "$rid" --publish "$temp/publish" --output "$temp/release"
 python3 "$root/scripts/release.py" checksums "$temp/release"
 mkdir "$temp/extracted"
