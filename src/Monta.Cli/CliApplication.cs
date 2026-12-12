@@ -102,46 +102,122 @@ internal static class CliApplication
                     .InformationalVersion.Split('+')[0]
             );
             config.ConfigureConsole(console);
+            config.SetHelpProvider(new CliHelpProvider(config.Settings));
+            config.Settings.MaximumIndirectExamples = 0;
+            config.Settings.ValidateExamples = true;
+            config.AddExample("auth", "login");
+            config.AddExample("charge-points", "list");
+            config.AddExample("charges", "list", "--help");
             config.PropagateExceptions();
             config.AddBranch("auth", auth =>
             {
+                auth.SetDescription(
+                    "Manage local authentication and inspect the current application and scopes."
+                );
+                auth.AddExample("auth", "status");
+                auth.AddExample("auth", "me", "--json");
                 auth.AddCommand<Login>("login")
-                    .WithDescription("Exchange client credentials and securely save tokens.");
+                    .WithDescription(
+                        "Authenticate with client credentials and save encrypted tokens locally."
+                    )
+                    .WithExample("auth", "login")
+                    .WithExample("auth", "login", "--json");
                 auth.AddCommand<Commands.Status>("status")
-                    .WithDescription("Show local authentication and the latest saved charge ID.");
+                    .WithDescription(
+                        "Show authentication state, token expiry, key provider, and the saved charge ID."
+                    )
+                    .WithExample("auth", "status");
                 auth.AddCommand<Me>("me")
-                    .WithDescription("Show application information and scopes.");
+                    .WithDescription("Query the current application's details and granted scopes.")
+                    .WithExample("auth", "me", "--json");
                 auth.AddCommand<Logout>("logout")
-                    .WithDescription("Remove local credentials without revoking remote tokens.");
+                    .WithDescription(
+                        "Clear local credentials and the saved charge ID without revoking remote tokens."
+                    )
+                    .WithExample("auth", "logout");
             });
             config.AddBranch("charge-points", points =>
             {
-                points.AddCommand<ChargePointList>("list").WithDescription("List charge points.");
+                points.SetDescription("Discover charge points (chargers) and inspect one by ID.");
+                points.AddExample("charge-points", "list");
+                points
+                    .AddCommand<ChargePointList>("list")
+                    .WithDescription(
+                        "List charge points available to the authenticated application."
+                    )
+                    .WithExample("charge-points", "list")
+                    .WithExample("charge-points", "list", "--all", "--json");
                 points
                     .AddCommand<ChargePointGet>("get")
-                    .WithDescription("Get a charge point by ID.");
+                    .WithDescription("Show details for a charge point by ID.")
+                    .WithExample("charge-points", "get", "12345");
             });
             config.AddBranch("charges", charges =>
             {
-                charges.AddCommand<ChargeList>("list").WithDescription("List charging sessions.");
+                charges.SetDescription(
+                    "Inspect charging sessions and energy intervals; start/stop perform real charging actions."
+                );
+                charges.AddExample("charges", "list");
+                charges.AddExample("charges", "get", "67890");
+                charges
+                    .AddCommand<ChargeList>("list")
+                    .WithDescription(
+                        "List charging sessions, optionally filtered by charge point and creation time."
+                    )
+                    .WithExample(
+                        "charges",
+                        "list",
+                        "--charge-point-id",
+                        "12345",
+                        "--from",
+                        "2026-01-01T00:00:00Z",
+                        "--page",
+                        "0",
+                        "--per-page",
+                        "10"
+                    )
+                    .WithExample("charges", "list", "--all", "--json");
                 charges
                     .AddCommand<ChargeGet>("get")
-                    .WithDescription("Get a charging session by ID.");
+                    .WithDescription(
+                        "Show a charging session's details and reported state by charge ID."
+                    )
+                    .WithExample("charges", "get", "67890", "--json");
                 charges
                     .AddCommand<ConsumptionGet>("consumption")
-                    .WithDescription("Get OCPP energy intervals for a session.");
+                    .WithDescription(
+                        "Show a charging session's energy consumption in time intervals."
+                    )
+                    .WithExample("charges", "consumption", "67890", "--interval", "900");
                 charges
                     .AddCommand<Start>("start")
-                    .WithDescription("Request a charge on the specified charge point.");
+                    .WithDescription("Request charging on an explicitly selected charge point.")
+                    .WithExample("charges", "start", "--charge-point-id", "12345")
+                    .WithExample(
+                        "charges",
+                        "start",
+                        "--charge-point-id",
+                        "12345",
+                        "--yes",
+                        "--json"
+                    );
                 charges
                     .AddCommand<Stop>("stop")
-                    .WithDescription("Request a stop on the specified charge session.");
+                    .WithDescription("Request stopping an explicitly selected charging session.")
+                    .WithExample("charges", "stop", "--charge-id", "67890")
+                    .WithExample("charges", "stop", "--charge-id", "67890", "--yes", "--json");
             });
             config.AddBranch("wallet", wallet =>
             {
+                wallet.SetDescription("Read paginated wallet transactions.");
+                wallet.AddExample("wallet", "transactions", "--page", "0");
                 wallet
                     .AddCommand<WalletList>("transactions")
-                    .WithDescription("List wallet transactions.");
+                    .WithDescription(
+                        "List wallet transactions available to the authenticated application."
+                    )
+                    .WithExample("wallet", "transactions", "--page", "0", "--per-page", "10")
+                    .WithExample("wallet", "transactions", "--all", "--json");
             });
         });
     }

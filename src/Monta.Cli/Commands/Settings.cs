@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using Monta.Cli.Output;
 using Monta.Core.Models;
@@ -7,6 +8,9 @@ namespace Monta.Cli.Commands;
 
 internal class Settings : CommandSettings
 {
+    [Description(
+        "Emit one JSON success/error envelope without ANSI or CLI prompts. Help text is in data.text; actions require --yes."
+    )]
     [CommandOption("--json")]
     public bool Json { get; init; }
 
@@ -19,12 +23,17 @@ internal class Settings : CommandSettings
 
 internal class PagingSettings : Settings
 {
+    [Description("Zero-based page number (default: 0). Cannot combine with --all.")]
     [CommandOption("--page <N>")]
     public int? Page { get; init; }
 
+    [Description("Items per page: 1–100 (default: 10). Cannot combine with --all.")]
     [CommandOption("--per-page <N>")]
     public int? PerPage { get; init; }
 
+    [Description(
+        "Fetch every page, 100 items per request. Excludes --page/--per-page; results can change between requests."
+    )]
     [CommandOption("--all")]
     public bool All { get; init; }
 
@@ -44,12 +53,19 @@ internal class PagingSettings : Settings
 
 internal sealed class ChargeListSettings : PagingSettings
 {
+    [Description("Filter by positive charge-point ID; may include other users' sessions.")]
     [CommandOption("--charge-point-id <ID>")]
     public long? ChargePointId { get; init; }
 
+    [Description(
+        "Inclusive session creation lower bound in ISO 8601 UTC (Z or +00:00), e.g. 2026-01-01T00:00:00Z. Must not exceed --to."
+    )]
     [CommandOption("--from <UTC>")]
     public string? From { get; init; }
 
+    [Description(
+        "Inclusive session creation upper bound in ISO 8601 UTC (Z or +00:00). Must not precede --from; not an energy-delivery bound."
+    )]
     [CommandOption("--to <UTC>")]
     public string? To { get; init; }
 
@@ -88,18 +104,25 @@ internal sealed class ChargeListSettings : PagingSettings
 
 internal sealed class ChargePointSettings : Settings
 {
+    [Description(
+        "Required positive 64-bit charge-point ID. Find it with monta charge-points list."
+    )]
     [CommandArgument(0, "<charge-point-id>")]
     public long Id { get; init; }
 }
 
 internal class ChargeSettings : Settings
 {
+    [Description(
+        "Required positive 64-bit charging-session ID, not charger ID. Find it with monta charges list or a start response."
+    )]
     [CommandArgument(0, "<charge-id>")]
     public long Id { get; init; }
 }
 
 internal sealed class ConsumptionSettings : ChargeSettings
 {
+    [Description("Interval length in seconds: 300, 600, 900, 1800, or 3600 (default: 900).")]
     [CommandOption("--interval <SECONDS>")]
     public int? Interval { get; init; }
 }

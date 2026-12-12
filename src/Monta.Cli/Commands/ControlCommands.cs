@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Monta.Cli.Auth;
 using Monta.Cli.Output;
 using Monta.Cli.Storage;
@@ -10,18 +11,27 @@ namespace Monta.Cli.Commands;
 
 internal class ControlSettings : Settings
 {
+    [Description(
+        "Confirm this real charging action without a CLI prompt. Required in JSON/noninteractive mode; does not bypass API permissions."
+    )]
     [CommandOption("--yes")]
     public bool Yes { get; init; }
 }
 
 internal sealed class StartSettings : ControlSettings
 {
+    [Description(
+        "Required positive 64-bit charger ID on which to request charging. Find it with monta charge-points list."
+    )]
     [CommandOption("--charge-point-id <ID>")]
     public long ChargePointId { get; init; }
 }
 
 internal sealed class StopSettings : ControlSettings
 {
+    [Description(
+        "Required positive 64-bit session ID to stop, not charger ID. Never inferred from the saved ID."
+    )]
     [CommandOption("--charge-id <ID>")]
     public long ChargeId { get; init; }
 }

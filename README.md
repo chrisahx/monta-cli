@@ -40,6 +40,19 @@ The CLI bundles its .NET runtime and SQLite. It still needs normal OS libraries.
 
 The repository does not yet declare a license. Public release workflows are gated on adding `LICENSE` and confirming distribution obligations; the commands above become usable once the first release is published. See [release procedures](docs/releases.md). The CLI is no longer distributed as a NuGet tool; Core remains a separate SDK package. If migrating an old global .NET tool installation, remove it with `dotnet tool uninstall --global Monta.Cli` and ensure your PATH resolves the new `monta` command.
 
+## Command help
+
+Discover commands and get descriptions, argument constraints, and examples without logging in:
+
+```sh
+monta --help
+monta charges --help
+monta charges list --help
+monta charges start --help  # help only; does not start charging
+```
+
+Every command supports `--help`; add `--json` to receive help text in `data.text`. Start/stop examples describe real actions: do not run them unless you intend to act on the specified target.
+
 ## Authentication
 
 Create an application in [Monta Hub](https://hub.monta.app/profile/applications). Grant only the scopes you need: `charge-points`, `charge-transactions`, `wallet-transactions`, and optionally `control-charging`. Reading and confirming an action are distinct: a control token may lack permission for the follow-up read.
@@ -75,7 +88,7 @@ Pages are zero-based, with 1–100 items per page (10 by default). A single page
 
 ### Yearly energy totals with jq
 
-Use an explicit `--charge-point-id` to include the charger's sessions across users, and `--all` to fetch every page. The CLI currently requires UTC (`Z`) dates, not offset timestamps. Convert local calendar boundaries to UTC: for Denmark, the start of 2026 is `2025-12-31T23:00:00Z`. Check the timezone offset at each boundary; summer dates may use a different offset.
+Use an explicit `--charge-point-id` to include the charger's sessions across users, and `--all` to fetch every page. The CLI requires ISO 8601 UTC dates (`Z` or `+00:00`); nonzero offsets are rejected. Convert local calendar boundaries to UTC: for Denmark, the start of 2026 is `2025-12-31T23:00:00Z`. Check the timezone offset at each boundary; summer dates may use a different offset.
 
 ```sh
 set -o pipefail  # Bash/zsh: preserve CLI failures in pipelines
